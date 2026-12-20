@@ -341,10 +341,10 @@ function startApp() {
 function showAuthScreen() {
   clearInterval(timer);
 
-  document.querySelectorAll("nav button").forEach(button => {
-    button.classList.remove("active");
-    button.style.display = "none";
-  });
+  document.querySelectorAll("nav button").forEach(b => {
+  b.classList.remove("active");
+  b.style.display = "";
+});
 
   document.getElementById("screen").innerHTML = `
     <div class="cover">
