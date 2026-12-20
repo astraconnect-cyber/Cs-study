@@ -327,17 +327,20 @@ auth.onAuthStateChanged(user => {
 // STUDENT LOGIN SCREEN
 // ===================================
 
+
 function startApp() {
   document.getElementById("splash").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
 
-  if (currentUser) {
+  if (auth.currentUser) {
+    currentUser = auth.currentUser;
     go("Home");
   } else {
     showAuthScreen();
   }
 }
-
+  
+  
 function showAuthScreen() {
   clearInterval(timer);
 
