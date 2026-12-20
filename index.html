@@ -281,6 +281,225 @@ footer {
 <footer>CS STUDY © 2026 | Connecting students with knowledge.</footer>
 
 <script>
+  
+// ===================================
+// FIREBASE CONNECTION
+// ===================================
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDhJIuE0c1V9vSDqne23QLlW5iC8RAw37U",
+  authDomain: "cs--study.firebaseapp.com",
+  projectId: "cs--study",
+  storageBucket: "cs--study.firebasestorage.app",
+  messagingSenderId: "644231134982",
+  appId: "1:644231134982:web:5ea207e26bf45291b12887"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+let authMode = "login";
+
+// Monitor student login status
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+
+  if (user) {
+    document.getElementById("splash").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    go("Home");
+  } else {
+    if (!document.getElementById("app").classList.contains("hidden")) {
+      showAuthScreen();
+    }
+  }
+});
+
+// ===================================
+// STUDENT LOGIN SCREEN
+// ===================================
+
+function startApp() {
+  document.getElementById("splash").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+
+  if (currentUser) {
+    go("Home");
+  } else {
+    showAuthScreen();
+  }
+}
+
+function showAuthScreen() {
+  clearInterval(timer);
+
+  document.querySelectorAll("nav button").forEach(button => {
+    button.classList.remove("active");
+    button.style.display = "none";
+  });
+
+  document.getElementById("screen").innerHTML = `
+    <div class="cover">
+      <div class="cap">🎓</div>
+      <h2>Welcome to CS STUDY</h2>
+      <p>Your university learning journey starts here.</p>
+    </div>
+
+    <div class="card">
+      <h2 id="authTitle">Student Login</h2>
+
+      <div id="nameField" class="hidden">
+        <label>Full Name</label>
+        <input id="studentName"
+          type="text"
+          placeholder="Enter your full name">
+      </div>
+
+      <label>Email Address</label>
+      <input id="studentEmail"
+        type="email"
+        placeholder="Enter your email"
+        autocomplete="email">
+
+      <label>Password</label>
+      <input id="studentPassword"
+        type="password"
+        placeholder="Enter your password"
+        autocomplete="current-password">
+
+      <button class="primary" id="authButton"
+        onclick="submitAuth()">
+        Login
+      </button>
+
+      <button class="secondary"
+        style="width:100%;margin-top:12px"
+        onclick="toggleAuthMode()">
+        Create a New Account
+      </button>
+
+      <p id="authMessage" class="small"></p>
+    </div>
+  `;
+}
+
+function toggleAuthMode() {
+  authMode = authMode === "login" ? "register" : "login";
+
+  document.getElementById("authTitle").textContent =
+    authMode === "login" ? "Student Login" : "Student Registration";
+
+  document.getElementById("authButton").textContent =
+    authMode === "login" ? "Login" : "Create Account";
+
+  document.getElementById("nameField").classList.toggle(
+    "hidden",
+    authMode === "login"
+  );
+
+  document.querySelector("#screen .secondary").textContent =
+    authMode === "login"
+      ? "Create a New Account"
+      : "Already have an account? Login";
+
+  document.getElementById("studentPassword").autocomplete =
+    authMode === "login" ? "current-password" : "new-password";
+
+  document.getElementById("authMessage").textContent = "";
+}
+
+// ===================================
+// REGISTER AND LOGIN
+// ===================================
+
+async function submitAuth() {
+  const email = document.getElementById("studentEmail").value.trim();
+  const password = document.getElementById("studentPassword").value;
+  const name = document.getElementById("studentName")?.value.trim();
+
+  const message = document.getElementById("authMessage");
+  const button = document.getElementById("authButton");
+
+  if (!email || !password) {
+    message.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  if (authMode === "register" && !name) {
+    message.textContent = "Please enter your full name.";
+    return;
+  }
+
+  if (authMode === "register" && password.length < 6) {
+    message.textContent = "Password must contain at least 6 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Please wait...";
+
+  try {
+    if (authMode === "register") {
+      const credential = await auth.createUserWithEmailAndPassword(
+        email,
+        password
+      );
+
+      await db.collection("users")
+        .doc(credential.user.uid)
+        .set({
+          name: name,
+          email: email,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+      message.textContent = "Account created successfully!";
+    } else {
+      await auth.signInWithEmailAndPassword(email, password);
+      message.textContent = "Login successful!";
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    const messages = {
+      "auth/email-already-in-use": "This email already has an account.",
+      "auth/invalid-email": "Please enter a valid email address.",
+      "auth/weak-password": "Please choose a stronger password.",
+      "auth/user-not-found": "No account found with this email.",
+      "auth/wrong-password": "Incorrect email or password.",
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/too-many-requests": "Too many attempts. Please try again later."
+    };
+
+    message.textContent =
+      messages[error.code] || error.message;
+
+    button.disabled = false;
+  }
+}
+
+// ===================================
+// LOGOUT
+// ===================================
+
+async function logoutStudent() {
+  if (!confirm("Are you sure you want to log out?")) return;
+
+  try {
+    await auth.signOut();
+    collections = [];
+    localStorage.removeItem("csStudyCollections");
+    document.getElementById("app").classList.remove("hidden");
+    showAuthScreen();
+  } catch (error) {
+    alert("Logout failed: " + error.message);
+  }
+  }
+  
 
 // ===================================
 // CS STUDY APPLICATION
