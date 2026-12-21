@@ -306,7 +306,8 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-
+const WORKER_URL = "https://delicate-sound-3519cs-study-ai.susanndidiezeugwu.workers.dev/";
+  
 const auth = firebase.auth();
 const db = firebase.firestore();
 
@@ -710,12 +711,9 @@ function render() {
         <h3>💡 Key Questions & Answers</h3>
         <p>Prepare for your examinations.</p>
       </div>
+<div id="genStatus" class="status">Ready to connect to AI backend.</div>
+<div id="genResult"></div>
 
-      <div class="status">
-        AI connection is not configured yet.
-        Your materials will be processed by the secure
-        AI backend after integration.
-      </div>
     `;
 
     document.getElementById("fileInput").onchange = handleFile;
@@ -877,29 +875,58 @@ function handleFile(event) {
 // AI GENERATION PLACEHOLDER
 // ===================================
 
-function generate(type) {
+async function generate(type) {
+  const notes = document.getElementById("notes")?.value.trim() || "";
+  const status = document.getElementById("genStatus");
+  const result = document.getElementById("genResult");
+  if (!notes) return alert("Please paste lecture notes first.");
 
-  alert(
-    type + " will be connected to the real AI backend. " +
-    "Firebase and secure AI integration are still pending."
-  );
-}
+  status.textContent = `Generating ${type}...`;
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "generate", type, subject, notes })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
 
-function askTutor() {
+    const reply = data.reply || data.answer || data.text || JSON.stringify(data);
+    let col = collections.find(c => c.name.toLowerCase() === subject.toLowerCase());
+    if (!col) { col = { name: subject, items: [] }; collections.push(col); }
+    col.items.push({ type, question: `${type}: ${subject}`, answer: reply });
+    saveCollections();
 
-  const question = document.getElementById("tutorQuestion").value.trim();
-
-  if (!question) {
-    alert("Please enter a question first.");
-    return;
+    status.className = "status success";
+    status.textContent = `Saved ${type} to ${col.name}.`;
+    result.innerHTML = `<div class="card"><p style="white-space:pre-wrap">${escapeHTML(reply)}</p></div>`;
+  } catch (err) {
+    status.textContent = "Error: " + err.message;
   }
-
-  alert(
-    "Your AI Tutor is ready for backend integration. " +
-    "Real answers are not connected yet."
-  );
 }
 
+async function askTutor() {
+  const question = document.getElementById("tutorQuestion")?.value.trim();
+  const out = document.getElementById("tutorResponse");
+  if (!question) return alert("Please enter a question first.");
+
+  out.innerHTML = `<div class="status">Thinking...</div>`;
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "tutor", subject, question })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
+
+    const reply = data.reply || data.answer || data.text || "No answer returned.";
+    out.innerHTML = `<div class="card"><p style="white-space:pre-wrap">${escapeHTML(reply)}</p></div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="status">Error: ${escapeHTML(err.message)}</div>`;
+  }
+                                     }
+      
 // ===================================
 // COLLECTION MANAGEMENT
 // ===================================
