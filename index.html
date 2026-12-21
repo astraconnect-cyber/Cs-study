@@ -883,6 +883,9 @@ async function generate(type) {
 
   status.textContent = `Generating ${type}...`;
   try {
+    const task = type === "Summary" ? "summary" : type === "Flashcards" ? "flashcards" : "qa";
+    body: JSON.stringify({ mode: "generate", task, type, subject, notes })
+    
     const res = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
