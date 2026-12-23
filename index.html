@@ -954,26 +954,51 @@ async function generate(type) {
   
 
 async function askTutor() {
-  const question = document.getElementById("tutorQuestion")?.value.trim();
-  const out = document.getElementById("tutorResponse");
-  if (!question) return alert("Please enter a question first.");
+  const question = document
+    .getElementById("tutorQuestion")
+    ?.value.trim();
 
-  out.innerHTML = `<div class="status">Thinking...</div>`;
+  const out = document.getElementById("tutorResponse");
+
+  if (!question) {
+    alert("Please enter a question first.");
+    return;
+  }
+
+  out.innerHTML = '<div class="status">CS STUDY AI is thinking...</div>';
+
   try {
     const res = await fetch(WORKER_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "tutor", subject, question })
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        task: "tutor",
+        subject: subject,
+        question: question
+      })
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Request failed");
 
-    const reply = data.reply || data.answer || data.text || "No answer returned.";
-    out.innerHTML = `<div class="card"><p style="white-space:pre-wrap">${escapeHTML(reply)}</p></div>`;
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || data.googleError || "Request failed.");
+    }
+
+    out.innerHTML =
+      '<div class="card"><pre style="white-space:pre-wrap;">' +
+      escapeHTML(data.result) +
+      '</pre></div>';
+
   } catch (err) {
-    out.innerHTML = `<div class="status">Error: ${escapeHTML(err.message)}</div>`;
+    out.innerHTML =
+      '<div class="status">Error: ' +
+      escapeHTML(err.message) +
+      '</div>';
   }
-                                     }
+  }
+  
       
 // ===================================
 // COLLECTION MANAGEMENT
